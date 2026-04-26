@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>🧩 三年级·拼图游戏</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f9e7b2 0%, #f5d0b8 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', '幼圆', 'Yuanti SC', sans-serif;
+      padding: 6px;
+    }
+
+    .game-container {
+      max-width: 1450px;
+      width: 100%;
+      background: rgba(255, 251, 235, 0.85);
+      backdrop-filter: blur(8px);
+      border-radius: 48px 48px 32px 32px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1), 0 6px 0 #d49b6a inset, 0 -3px 0 #ffeac1 inset;
+      padding: 14px 14px 18px;
+      border: 5px solid #f7c873;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: #784421;
+      text-shadow: 4px 4px 0 #ffd78c, 2px 2px 0 #b45f2b;
+      letter-spacing: 3px;
+      margin: 0 0 8px 0;
+      filter: drop-shadow(0 4px 0 #e3a56d);
+      transform: rotate(-1deg);
+    }
+    h1::before, h1::after {
+      content: "🧩";
+      font-size: 2.2rem;
+      margin: 0 8px;
+      display: inline-block;
+    }
+
+    .main-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    /* 左侧 —— 连方库 (两列布局) */
+    .left-panel {
+      flex: 1.2;
+      min-width: 280px;
+      background: #feebc0;
+      border-radius: 40px 16px 40px 16px;
+      padding: 14px 10px;
+      box-shadow: inset 0 2px 6px #ffeecc, 0 8px 0 #b27a4a, 0 6px 10px rgba(0,0,0,0.1);
+      border: 3px solid #e3a56d;
+    }
+
+    .shape-selector {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 12px;
+      gap: 6px;
+    }
+
+    .poly-btn {
+      background: #ffb882;
+      border: none;
+      border-bottom: 5px solid #9f5e2c;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #3d2b15;
+      padding: 10px 0;
+      border-radius: 40px 40px 20px 20px;
+      box-shadow: 0 3px 0 #7b4a24, 0 4px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+      flex: 1;
+      text-align: center;
+      transition: all 0.05s;
+      font-family: inherit;
+      touch-action: manipulation;
+      border: 2px solid #fbe3b0;
+    }
+    .poly-btn.active {
+      background: #ffd966;
+      border-bottom-width: 3px;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #7b4a24, 0 3px 5px rgba(0,0,0,0.1);
+    }
+
+    .shapes-canvas-wrapper {
+      background: #fbeec9;
+      border-radius: 24px 12px 24px 12px;
+      padding: 10px 8px;
+      box-shadow: inset 0 0 0 2px #f3d59b, inset 0 0 8px #b4915f, 0 6px 0 #9c6e42;
+      border: 2px solid #ebbc7e;
+    }
+
+    #shapesCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fdf1db;
+      border-radius: 16px;
+      touch-action: none;
+      cursor: grab;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      margin: 0 auto;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      color: #784421;
+      font-size: 0.95rem;
+      font-weight: bold;
+      background: #ffeac2;
+      padding: 5px 8px;
+      border-radius: 30px;
+      box-shadow: inset 0 1px 3px white, 0 3px 0 #bb8b5c;
+    }
+
+    /* 中间 —— 网格区 (18行16列) */
+    .middle-panel {
+      flex: 2.5;
+      min-width: 480px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .grid-wrapper {
+      background: #ebc18b;
+      padding: 12px 12px 16px;
+      border-radius: 40px 40px 24px 24px;
+      box-shadow: inset 0 -3px 0 #b48142, 0 12px 0 #7b562e, 0 8px 14px rgba(0,0,0,0.15);
+      border: 4px solid #fad6a5;
+    }
+
+    #gridCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 580px;
+      background: #fef7e9;
+      border-radius: 16px;
+      box-shadow: inset 0 0 0 2px #dba959, inset 0 0 8px #7a5a38, 0 3px 0 #6a411e;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    /* 右侧 —— 操作区 */
+    .right-panel {
+      flex: 0.8;
+      min-width: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 16px;
+      padding-top: 8px;
+    }
+
+    .action-btn {
+      background: #aad6c7;
+      border: none;
+      border-bottom: 7px solid #4f7b6e;
+      font-size: 2rem;
+      font-weight: bold;
+      color: #1e4a3d;
+      text-shadow: 1px 1px 0 #c2e3d6;
+      padding: 14px 8px;
+      border-radius: 28px 28px 16px 16px;
+      box-shadow: 0 5px 0 #2c5e4e, 0 6px 10px #3f5e5233;
+      cursor: pointer;
+      width: 100%;
+      max-width: 160px;
+      font-family: inherit;
+      transition: 0.06s;
+      touch-action: manipulation;
+      border: 2px solid #d4f0e5;
+    }
+    .action-btn:active {
+      transform: translateY(4px);
+      border-bottom-width: 3px;
+      box-shadow: 0 1px 0 #2c5e4e, 0 3px 5px #3f5e52;
+    }
+
+    .clear-btn {
+      background: #fda47e;
+      border-bottom-color: #a1451e;
+      color: #fff9e3;
+      text-shadow: 2px 2px 0 #6e2e12;
+      border: 2px solid #ffc9a2;
+      margin-top: 10px;
+    }
+
+    .selected-indicator {
+      background: #ffecb3;
+      border-radius: 24px;
+      padding: 10px 8px;
+      font-size: 1.1rem;
+      color: #5a3a1e;
+      text-align: center;
+      width: 100%;
+      box-shadow: inset 0 1px 3px #fff3cf, 0 2px 0 #b4915f;
+      border: 1px solid #eebb77;
+    }
+
+    .tip-text {
+      font-size: 1rem;
+      color: #6b4226;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <h1>拼图游戏</h1>
+
+  <div class="main-panel">
+    <!-- 左侧：连方库 -->
+    <div class="left-panel">
+      <div class="shape-selector">
+        <button class="poly-btn active" data-type="2">二连方</button>
+        <button class="poly-btn" data-type="3">三连方</button>
+        <button class="poly-btn" data-type="4">四连方</button>
+      </div>
+      <div class="shapes-canvas-wrapper">
+        <canvas id="shapesCanvas" width="320" height="380"></canvas>
+      </div>
+      <div class="hint">拖拽到格子里 (无限次)</div>
+    </div>
+
+    <!-- 中间：网格 18行 x 16列 -->
+    <div class="middle-panel">
+      <div class="grid-wrapper">
+        <canvas id="gridCanvas" width="544" height="612"></canvas>
+      </div>
+    </div>
+
+    <!-- 右侧：操作按钮 -->
+    <div class="right-panel">
+      <div class="selected-indicator" id="selectedInfo">⚪ 未选中拼块</div>
+      <button class="action-btn" id="rotateBtn">🔄 旋转</button>
+      <button class="action-btn" id="flipBtn">🪞 翻转</button>
+      <button class="action-btn clear-btn" id="clearGridBtn">🧽 清空</button>
+      <div class="tip-text">点击格子选中拼块<br>再按旋转/翻转<br>选中后按清空可删除<br>未选中时清空全部</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+
+    // ---------- 参数：18行16列，方格34px ----------
+    const CELL_SIZE = 34;            
+    const GRID_COLS = 16;
+    const GRID_ROWS = 18;
+    const SNAP_THRESHOLD = CELL_SIZE / 3; 
+
+    const gridCanvas = document.getElementById('gridCanvas');
+    const gridCtx = gridCanvas.getContext('2d');
+    const shapesCanvas = document.getElementById('shapesCanvas');
+    const shapesCtx = shapesCanvas.getContext('2d');
+
+    const polyBtns = document.querySelectorAll('.poly-btn');
+    const clearBtn = document.getElementById('clearGridBtn');
+    const rotateBtn = document.getElementById('rotateBtn');
+    const flipBtn = document.getElementById('flipBtn');
+    const selectedInfo = document.getElementById('selectedInfo');
+
+    // ---------- 网格数据 ----------
+    let gridColors = Array(GRID_ROWS).fill().map(() => Array(GRID_COLS).fill(null));
+    let placedPieces = [];
+    let nextPieceId = 1000;
+    let selectedPieceId = null;
+
+    // ---------- 连方库 ----------
+    const SHAPES_LIB = {
+      2: [ { matrix: [[1, 1]], color: '#FF8A80' } ],
+      3: [
+        { matrix: [[1, 1, 1]], color: '#A5D6A5' },
+        { matrix: [[1, 1], [0, 1]], color: '#FFD966' }
+      ],
+      4: [
+        { matrix: [[1, 1, 1, 1]], color: '#9AD0F5' },
+        { matrix: [[1, 1], [1, 1]], color: '#FFB347' },
+        { matrix: [[0, 1, 0], [1, 1, 1]], color: '#C5A3FF' },
+        { matrix: [[1, 1, 0], [0, 1, 1]], color: '#F8B88B' },
+        { matrix: [[1, 0, 0], [1, 1, 1]], color: '#B0E57C' }
+      ]
+    };
+
+    let currentType = 2;
+    let currentShapes = SHAPES_LIB[2];
+    let shapeHitRegions = [];
+
+    // 拖拽状态
+    let isDragging = false;
+    let dragSource = null;
+    let dragPieceId = null;
+    let dragShapeMatrix = null;
+    let dragShapeColor = '';
+    let dragOffsetCol = 0, dragOffsetRow = 0;
+    let dragPreviewRow = -1, dragPreviewCol = -1;
+
+    // ---------- 辅助函数 ----------
+    function rotateMatrixClockwise(mat) {
+      const rows = mat.length, cols = mat[0].length;
+      const newMat = Array(cols).fill().map(() => Array(rows).fill(0));
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          newMat[j][rows - 1 - i] = mat[i][j];
+        }
+      }
+      return newMat;
+    }
+
+    function flipMatrixHorizontal(mat) {
+      return mat.map(row => [...row].reverse());
+    }
+
+    function canPlacePiece(matrix, startRow, startCol, ignorePieceId = null) {
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[0].length; c++) {
+          if (matrix[r][c]) {
+            const nr = startRow + r, nc = startCol + c;
+            if (nr < 0 || nr >= GRID_ROWS || nc < 0 || nc >= GRID_COLS) return false;
+            const cell = gridColors[nr][nc];
+            if (cell !== null) {
+              if (ignorePieceId !== null) {
+                if (cell !== ignorePieceId) return false;
+              } else {
+                return false;
+              }
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    function placePieceOnGrid(matrix, color, startRow, startCol, pieceId = null) {
+      const id = (pieceId !== null) ? pieceId : nextPieceId++;
+      if (pieceId !== null) {
+        for (let r = 0; r < GRID_ROWS; r++) {
+          for (let c = 0; c < GRID_COLS; c++) {
+            if (gridColors[r][c] === id) gridColors[r][c] = null;
+          }
+        }
+        placedPieces = placedPieces.filter(p => p.id !== id);
+      }
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[0].length; c++) {
+          if (matrix[r][c]) {
+            gridColors[startRow + r][startCol + c] = id;
+          }
+        }
+      }
+      placedPieces.push({ id, matrix, color, row: startRow, col: startCol });
+      return id;
+    }
+
+    function removePieceById(id) {
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          if (gridColors[r][c] === id) gridColors[r][c] = null;
+        }
+      }
+      placedPieces = placedPieces.filter(p => p.id !== id);
+    }
+
+    function getPieceIdAt(row, col) {
+      return gridColors[row][col];
+    }
+
+    function getPieceById(id) {
+      return placedPieces.find(p => p.id === id);
+    }
+
+    function updateSelectedInfo() {
+      if (selectedPieceId !== null) {
+        const piece = getPieceById(selectedPieceId);
+        if (piece) {
+          let typeStr = '';
+          if (piece.color === '#FF8A80') typeStr = '二连方';
+          else if (piece.color === '#A5D6A5' || piece.color === '#FFD966') typeStr = '三连方';
+          else typeStr = '四连方';
+          selectedInfo.innerHTML = `✅ 已选中 ${typeStr}`;
+          return;
+        }
+      }
+      selectedInfo.innerHTML = `⚪ 未选中拼块`;
+    }
+
+    // ---------- 绘制左侧面板 (两列布局，CELL_SIZE=34) ----------
+    function drawShapesPanel() {
+      const w = shapesCanvas.width, h = shapesCanvas.height;
+      shapesCtx.clearRect(0, 0, w, h);
+      shapesCtx.fillStyle = '#fdf1db';
+      shapesCtx.fillRect(0, 0, w, h);
+      
+      shapesCtx.font = 'bold 16px "Comic Sans MS", cursive';
+      shapesCtx.fillStyle = '#8b5e2e';
+      shapesCtx.textAlign = 'center';
+      shapesCtx.fillText(`✨ ${currentType}连方 ✨`, w/2, 24);
+      
+      shapeHitRegions = [];
+      const cardPadding = 8;
+      const colWidth = (w - 30) / 2;
+      
+      currentShapes.forEach((shape, idx) => {
+        const matrix = shape.matrix;
+        const color = shape.color;
+        const rows = matrix.length, cols = matrix[0].length;
+        const shapeWidth = cols * CELL_SIZE;
+        const shapeHeight = rows * CELL_SIZE;
+        const cardWidth = shapeWidth + cardPadding * 2;
+        const cardHeight = shapeHeight + cardPadding * 2 + 2;
+        
+        const colIndex = idx % 2;
+        const rowIndex = Math.floor(idx / 2);
+        const colX = 10 + colIndex * (colWidth + 10);
+        const rowY = 42 + rowIndex * (cardHeight + 12);
+        const cardX = colX + (colWidth - cardWidth) / 2;
+        const cardY = rowY;
+        
+        shapesCtx.fillStyle = '#fcf3dd';
+        shapesCtx.shadowColor = '#b48b5a';
+        shapesCtx.shadowBlur = 6;
+        shapesCtx.shadowOffsetY = 3;
+        shapesCtx.beginPath();
+        shapesCtx.roundRect(cardX, cardY, cardWidth, cardHeight, 12);
+        shapesCtx.fill();
+        shapesCtx.shadowColor = 'transparent';
+        
+        shapesCtx.strokeStyle = '#e6b873';
+        shapesCtx.lineWidth = 2.5;
+        shapesCtx.beginPath();
+        shapesCtx.roundRect(cardX, cardY, cardWidth, cardHeight, 12);
+        shapesCtx.stroke();
+        
+        const startX = cardX + cardPadding;
+        const startY = cardY + cardPadding;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (matrix[r][c]) {
+              const x = startX + c * CELL_SIZE;
+              const y = startY + r * CELL_SIZE;
+              shapesCtx.fillStyle = color;
+              shapesCtx.shadowBlur = 5;
+              shapesCtx.shadowOffsetY = 2;
+              shapesCtx.shadowColor = '#a57248';
+              shapesCtx.beginPath();
+              shapesCtx.roundRect(x, y, CELL_SIZE-1, CELL_SIZE-1, 5);
+              shapesCtx.fill();
+              shapesCtx.shadowBlur = 0;
+              shapesCtx.fillStyle = '#ffffff90';
+              shapesCtx.beginPath();
+              shapesCtx.roundRect(x+2, y+2, CELL_SIZE-8, 4, 2);
+              shapesCtx.fill();
+            }
+          }
+        }
+        shapesCtx.shadowColor = 'transparent';
+        
+        shapeHitRegions.push({
+          x: cardX, y: cardY, w: cardWidth, h: cardHeight,
+          matrix, color
+        });
+      });
+    }
+
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+      if (w < 2 * r) r = w / 2;
+      if (h < 2 * r) r = h / 2;
+      this.moveTo(x + r, y);
+      this.lineTo(x + w - r, y);
+      this.quadraticCurveTo(x + w, y, x + w, y + r);
+      this.lineTo(x + w, y + h - r);
+      this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      this.lineTo(x + r, y + h);
+      this.quadraticCurveTo(x, y + h, x, y + h - r);
+      this.lineTo(x, y + r);
+      this.quadraticCurveTo(x, y, x + r, y);
+      return this;
+    };
+
+    // ---------- 绘制网格 ----------
+    function drawGrid() {
+      gridCtx.clearRect(0, 0, gridCanvas.width, gridCanvas.height);
+      
+      gridCtx.lineWidth = 1;
+      for (let i = 0; i <= GRID_COLS; i++) {
+        gridCtx.beginPath();
+        gridCtx.moveTo(i * CELL_SIZE, 0);
+        gridCtx.lineTo(i * CELL_SIZE, gridCanvas.height);
+        gridCtx.strokeStyle = '#b4915f';
+        gridCtx.stroke();
+      }
+      for (let i = 0; i <= GRID_ROWS; i++) {
+        gridCtx.beginPath();
+        gridCtx.moveTo(0, i * CELL_SIZE);
+        gridCtx.lineTo(gridCanvas.width, i * CELL_SIZE);
+        gridCtx.stroke();
+      }
+      
+      placedPieces.forEach(piece => {
+        const { matrix, color, row, col, id } = piece;
+        const isSelected = (id === selectedPieceId);
+        if (isDragging && dragSource === 'grid' && dragPieceId === id) return;
+        drawPiece(matrix, color, row, col, isSelected);
+      });
+      
+      if (isDragging && dragShapeMatrix) {
+        if (dragPreviewRow !== -1 && dragPreviewCol !== -1) {
+          drawPiece(dragShapeMatrix, dragShapeColor, dragPreviewRow, dragPreviewCol, false, true);
+        }
+      }
+    }
+
+    function drawPiece(matrix, color, row, col, isSelected, isPreview = false) {
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[0].length; c++) {
+          if (matrix[r][c]) {
+            const x = (col + c) * CELL_SIZE;
+            const y = (row + r) * CELL_SIZE;
+            gridCtx.fillStyle = color;
+            if (isPreview) gridCtx.globalAlpha = 0.6;
+            gridCtx.shadowColor = '#7a5a38';
+            gridCtx.shadowBlur = 5;
+            gridCtx.shadowOffsetY = 2;
+            gridCtx.beginPath();
+            gridCtx.roundRect(x+1, y+1, CELL_SIZE-2, CELL_SIZE-2, 5);
+            gridCtx.fill();
+            
+            if (isSelected && !isPreview) {
+              gridCtx.shadowBlur = 8;
+              gridCtx.shadowColor = '#ffbb33';
+              gridCtx.strokeStyle = '#f39c12';
+              gridCtx.lineWidth = 3;
+              gridCtx.beginPath();
+              gridCtx.roundRect(x+2, y+2, CELL_SIZE-5, CELL_SIZE-5, 3);
+              gridCtx.stroke();
+            }
+            gridCtx.shadowBlur = 0;
+            gridCtx.fillStyle = '#ffffff90';
+            gridCtx.beginPath();
+            gridCtx.roundRect(x+3, y+3, CELL_SIZE-10, 4, 2);
+            gridCtx.fill();
+            gridCtx.globalAlpha = 1.0;
+          }
+        }
+      }
+      gridCtx.shadowColor = 'transparent';
+    }
+
+    // 坐标转换
+    function getGridIndexFromCoord(clientX, clientY) {
+      const rect = gridCanvas.getBoundingClientRect();
+      const scaleX = gridCanvas.width / rect.width;
+      const scaleY = gridCanvas.height / rect.height;
+      const canvasX = (clientX - rect.left) * scaleX;
+      const canvasY = (clientY - rect.top) * scaleY;
+      if (canvasX < 0 || canvasX >= gridCanvas.width || canvasY < 0 || canvasY >= gridCanvas.height) {
+        return { col: -1, row: -1 };
+      }
+      let col = Math.floor(canvasX / CELL_SIZE);
+      let row = Math.floor(canvasY / CELL_SIZE);
+      const offsetX = canvasX - col * CELL_SIZE;
+      const offsetY = canvasY - row * CELL_SIZE;
+      if (offsetX > CELL_SIZE - SNAP_THRESHOLD && col < GRID_COLS-1) col++;
+      if (offsetY > CELL_SIZE - SNAP_THRESHOLD && row < GRID_ROWS-1) row++;
+      return { col, row };
+    }
+
+    function updateDragPreview(clientX, clientY) {
+      if (!dragShapeMatrix) return;
+      const { col, row } = getGridIndexFromCoord(clientX, clientY);
+      if (col !== -1 && row !== -1) {
+        let targetCol = col - dragOffsetCol;
+        let targetRow = row - dragOffsetRow;
+        targetCol = Math.max(0, Math.min(targetCol, GRID_COLS - dragShapeMatrix[0].length));
+        targetRow = Math.max(0, Math.min(targetRow, GRID_ROWS - dragShapeMatrix.length));
+        dragPreviewRow = targetRow;
+        dragPreviewCol = targetCol;
+      } else {
+        dragPreviewRow = dragPreviewCol = -1;
+      }
+    }
+
+    // 事件
+    function onShapesPointerDown(e) {
+      e.preventDefault();
+      shapesCanvas.setPointerCapture(e.pointerId);
+      const rect = shapesCanvas.getBoundingClientRect();
+      const scaleX = shapesCanvas.width / rect.width;
+      const scaleY = shapesCanvas.height / rect.height;
+      const canvasX = (e.clientX - rect.left) * scaleX;
+      const canvasY = (e.clientY - rect.top) * scaleY;
+      
+      const hit = shapeHitRegions.find(r => canvasX >= r.x && canvasX <= r.x+r.w && canvasY >= r.y && canvasY <= r.y+r.h);
+      if (!hit) return;
+      
+      isDragging = true;
+      dragSource = 'shapes';
+      dragShapeMatrix = hit.matrix.map(row => [...row]);
+      dragShapeColor = hit.color;
+      dragPieceId = null;
+      dragOffsetCol = Math.floor(dragShapeMatrix[0].length / 2);
+      dragOffsetRow = Math.floor(dragShapeMatrix.length / 2);
+      
+      updateDragPreview(e.clientX, e.clientY);
+      drawGrid();
+    }
+
+    function onGridPointerDown(e) {
+      e.preventDefault();
+      gridCanvas.setPointerCapture(e.pointerId);
+      const { col, row } = getGridIndexFromCoord(e.clientX, e.clientY);
+      if (row === -1) return;
+      
+      const pieceId = getPieceIdAt(row, col);
+      if (pieceId !== null) {
+        selectedPieceId = pieceId;
+        updateSelectedInfo();
+        const piece = getPieceById(pieceId);
+        if (piece) {
+          isDragging = true;
+          dragSource = 'grid';
+          dragPieceId = pieceId;
+          dragShapeMatrix = piece.matrix.map(row => [...row]);
+          dragShapeColor = piece.color;
+          dragOffsetCol = col - piece.col;
+          dragOffsetRow = row - piece.row;
+        }
+        drawGrid();
+      } else {
+        selectedPieceId = null;
+        updateSelectedInfo();
+        drawGrid();
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      updateDragPreview(e.clientX, e.clientY);
+      drawGrid();
+    }
+
+    function onPointerUp(e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      
+      if (dragShapeMatrix) {
+        const { col, row } = getGridIndexFromCoord(e.clientX, e.clientY);
+        if (col !== -1 && row !== -1) {
+          let targetCol = col - dragOffsetCol;
+          let targetRow = row - dragOffsetRow;
+          targetCol = Math.max(0, Math.min(targetCol, GRID_COLS - dragShapeMatrix[0].length));
+          targetRow = Math.max(0, Math.min(targetRow, GRID_ROWS - dragShapeMatrix.length));
+          
+          let ignoreId = (dragSource === 'grid' && dragPieceId) ? dragPieceId : null;
+          if (canPlacePiece(dragShapeMatrix, targetRow, targetCol, ignoreId)) {
+            if (dragSource === 'shapes') {
+              const newId = placePieceOnGrid(dragShapeMatrix, dragShapeColor, targetRow, targetCol, null);
+              selectedPieceId = newId;
+            } else if (dragSource === 'grid' && dragPieceId) {
+              const piece = getPieceById(dragPieceId);
+              if (piece) {
+                piece.matrix = dragShapeMatrix;
+                placePieceOnGrid(dragShapeMatrix, piece.color, targetRow, targetCol, dragPieceId);
+                selectedPieceId = dragPieceId;
+              }
+            }
+          }
+        }
+      }
+      
+      isDragging = false;
+      dragSource = null;
+      dragPieceId = null;
+      dragShapeMatrix = null;
+      dragPreviewRow = dragPreviewCol = -1;
+      drawGrid();
+      updateSelectedInfo();
+    }
+
+    function onPointerCancel() {
+      isDragging = false;
+      dragShapeMatrix = null;
+      drawGrid();
+    }
+
+    function rotateSelected() {
+      if (selectedPieceId === null) return;
+      const piece = getPieceById(selectedPieceId);
+      if (!piece) return;
+      const newMatrix = rotateMatrixClockwise(piece.matrix);
+      if (canPlacePiece(newMatrix, piece.row, piece.col, piece.id)) {
+        piece.matrix = newMatrix;
+        placePieceOnGrid(newMatrix, piece.color, piece.row, piece.col, piece.id);
+        drawGrid();
+      } else {
+        alert('旋转后会重叠或超出边界，不能旋转哦～');
+      }
+      updateSelectedInfo();
+    }
+
+    function flipSelected() {
+      if (selectedPieceId === null) return;
+      const piece = getPieceById(selectedPieceId);
+      if (!piece) return;
+      const newMatrix = flipMatrixHorizontal(piece.matrix);
+      if (canPlacePiece(newMatrix, piece.row, piece.col, piece.id)) {
+        piece.matrix = newMatrix;
+        placePieceOnGrid(newMatrix, piece.color, piece.row, piece.col, piece.id);
+        drawGrid();
+      } else {
+        alert('翻转后会重叠或超出边界，不能翻转哦～');
+      }
+      updateSelectedInfo();
+    }
+
+    function clearGrid() {
+      if (selectedPieceId !== null) {
+        removePieceById(selectedPieceId);
+        selectedPieceId = null;
+      } else {
+        gridColors = Array(GRID_ROWS).fill().map(() => Array(GRID_COLS).fill(null));
+        placedPieces = [];
+        selectedPieceId = null;
+        nextPieceId = 1000;
+      }
+      drawGrid();
+      updateSelectedInfo();
+    }
+
+    function switchType(type) {
+      currentType = type;
+      currentShapes = SHAPES_LIB[type];
+      drawShapesPanel();
+    }
+
+    function bindEvents() {
+      shapesCanvas.addEventListener('pointerdown', onShapesPointerDown);
+      shapesCanvas.addEventListener('pointermove', onPointerMove);
+      shapesCanvas.addEventListener('pointerup', onPointerUp);
+      shapesCanvas.addEventListener('pointercancel', onPointerCancel);
+      
+      gridCanvas.addEventListener('pointerdown', onGridPointerDown);
+      gridCanvas.addEventListener('pointermove', onPointerMove);
+      gridCanvas.addEventListener('pointerup', onPointerUp);
+      gridCanvas.addEventListener('pointercancel', onPointerCancel);
+      
+      polyBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          polyBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          switchType(parseInt(btn.dataset.type, 10));
+        });
+      });
+      
+      rotateBtn.addEventListener('click', rotateSelected);
+      flipBtn.addEventListener('click', flipSelected);
+      clearBtn.addEventListener('click', clearGrid);
+      
+      document.addEventListener('touchmove', (e) => {
+        if (e.target === gridCanvas || e.target === shapesCanvas) e.preventDefault();
+      }, { passive: false });
+      
+      window.addEventListener('resize', () => {
+        drawShapesPanel();
+        drawGrid();
+      });
+    }
+
+    function init() {
+      gridCanvas.width = GRID_COLS * CELL_SIZE;   // 16 * 34 = 544
+      gridCanvas.height = GRID_ROWS * CELL_SIZE;   // 18 * 34 = 612
+      shapesCanvas.width = 320;
+      shapesCanvas.height = 380;
+      
+      switchType(2);
+      drawGrid();
+      bindEvents();
+      updateSelectedInfo();
+    }
+
+    init();
+  })();
+</script>
+</body>
+</html>
